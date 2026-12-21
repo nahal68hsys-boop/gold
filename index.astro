@@ -1,0 +1,470 @@
+---
+import { loadData } from '../lib/data.js';
+
+const DATA = await loadData();
+const indexable = import.meta.env.PUBLIC_INDEXABLE === 'true';
+const G = 11.664;
+const nf0 = new Intl.NumberFormat('bn-BD', { maximumFractionDigits: 0 });
+const names = [['২২ ক্যারেট', 'k22'], ['২১ ক্যারেট', 'k21'], ['১৮ ক্যারেট', 'k18'], ['সনাতন', 'sn']];
+const rows = names.map(([n, k]) => ({ n, v: '৳ ' + nf0.format(DATA.gold[k] * G) }));
+const TZ = 'Asia/Dhaka';
+const part = (loc, d, o) => Object.fromEntries(new Intl.DateTimeFormat(loc, { timeZone: TZ, ...o }).formatToParts(d).map(p => [p.type, p.value]));
+const cd = new Date(DATA.changedAt);
+const dm = part('bn-BD', cd, { day: 'numeric', month: 'long', year: 'numeric' });
+const hm = part('bn-BD', cd, { hour: 'numeric', minute: '2-digit', hour12: true });
+const ap = part('en-US', cd, { hour: 'numeric', hour12: true }).dayPeriod;
+const changedStr = `${dm.day} ${dm.month} ${dm.year}, ${hm.hour}:${hm.minute} ${ap}`;
+---
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>আজকের স্বর্ণের দাম - বাজুস Gold Price Bangladesh</title>
+<meta name="description" content="বাজুস ঘোষিত সর্বশেষ সোনা ও রূপার দাম ভরি, আনা, রতি ও গ্রামে। ফ্রি গোল্ড প্রাইস ক্যালকুলেটর ও ওজন কনভার্টার।">
+{!indexable && <meta name="robots" content="noindex, nofollow" />}
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style is:global>
+/* layout: one centered column, dark green price hero, then calculators; gold accent only for prices */
+:root{--bg:#f4f6f2;--card:#fff;--ink:#14211c;--mute:#5b6b63;--line:#dde3da;--green:#0f3d2e;--gold:#b8892b;--goldsoft:#f5ecd6;--hero:#0f3d2e;--heroink:#f3efe3;--herogold:#e6bf62;
+--f-body:'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif;--f-display:'Noto Serif Bengali','Hind Siliguri',serif;--f-num:'IBM Plex Mono',ui-monospace,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1411;--card:#141f1a;--ink:#e8eee9;--mute:#97a79d;--line:#24332c;--gold:#e0b455;--goldsoft:#2a2414;--hero:#0a2a20;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1411;--card:#141f1a;--ink:#e8eee9;--mute:#97a79d;--line:#24332c;--gold:#e0b455;--goldsoft:#2a2414;--hero:#0a2a20;color-scheme:dark}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--f-body)}
+h1,h2,h3{text-wrap:balance;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.sampletag{color:#ffd37a;font-size:13px;font-weight:600}</style>
+</head>
+<body>
+
+
+<style is:global>
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+.top{background:var(--hero);color:var(--heroink)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0}
+.brand{display:flex;align-items:center;gap:10px;font:700 18px var(--f-display)}
+.brand svg{width:30px;height:30px}
+.live{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:4px 12px;border:1px solid rgba(255,255,255,.25);border-radius:99px}
+.live i{width:8px;height:8px;border-radius:50%;background:#46d38a;box-shadow:0 0 0 0 rgba(70,211,138,.7);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(70,211,138,0)}100%{box-shadow:0 0 0 0 rgba(70,211,138,0)}}
+.hero{padding:18px 0 44px;display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center}
+@media (max-width:880px){.hero{grid-template-columns:1fr}}
+.hero h1{font:700 clamp(24px,3.4vw,36px)/1.3 var(--f-display);margin-bottom:8px}
+.hero p{margin:0;color:rgba(243,239,227,.78);max-width:62ch}
+.stamp{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px;font-size:14px;color:rgba(243,239,227,.85)}
+.stamp b{color:var(--herogold);font-weight:600}
+.stamp{align-items:center}
+.hero p+p{margin-top:8px}.hero .auth{color:var(--herogold);font-weight:600}
+.clock{display:inline-flex;align-items:center;gap:8px;font-family:var(--f-num);font-weight:600;font-size:16px;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.rdot{width:10px;height:10px;border-radius:50%;background:#ff3b3b;animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1;box-shadow:0 0 10px 2px rgba(255,59,59,.8)}50%{opacity:.2;box-shadow:0 0 0 0 rgba(255,59,59,0)}}
+[hidden]{display:none!important}
+.hchart{background:var(--card);color:var(--ink);border-radius:18px;padding:16px 14px 14px;box-shadow:0 14px 34px rgba(0,0,0,.28);min-width:0}
+.ch-title{font:700 19px/1.3 var(--f-body);text-align:center}
+.ch-sub{text-align:center;font-size:13px;color:var(--mute);margin:2px 0 8px;font-variant-numeric:tabular-nums}
+.ch-plot{min-width:0}.ch-plot svg{display:block;width:100%;touch-action:pan-y}
+.ch-line{fill:none;stroke:var(--gold);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.ch-grid{stroke:var(--line);stroke-dasharray:3 4}
+.ch-ax{fill:var(--mute);font:500 11px var(--f-num)}
+.ch-hv{stroke:var(--mute);stroke-dasharray:3 3}
+.ch-dot{fill:var(--gold);stroke:var(--card);stroke-width:2}
+.cb-row{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cb-row button{font:600 13px var(--f-body);padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--mute);cursor:pointer}
+.cb-row button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#1b1405}
+.hero .ch-src{margin:10px 0 0;max-width:none;text-align:center;font-size:12px;color:var(--mute)}
+.iconbtn{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:var(--heroink);cursor:pointer}
+.iconbtn:hover{background:rgba(255,255,255,.16)}
+.iconbtn svg{width:20px;height:20px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="nav">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#e6bf62"/><path d="M7 21l3-7h12l3 7z" fill="#0f3d2e"/><path d="M11 14l2-4h6l2 4z" fill="#8a5f10"/></svg>
+        <span>সোনার দাম</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button type="button" class="iconbtn" id="shareBtn" onclick="shareImage()" aria-label="দামের ছবি ডাউনলোড করুন" title="দামের ছবি ডাউনলোড করুন">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="hero">
+      <div class="htext">
+      <h1>আজকের স্বর্ণের দাম - বাজুস Gold Price Bangladesh (Live Update)</h1>
+      <p>বাংলাদেশে সোনার সর্বশেষ দাম জানুন। বাজুস (BAJUS) নির্ধারিত ২২, ২১, ও ১৮ ক্যারেট সোনার সর্বশেষ দাম জানুন এবং ফ্রি ক্যালকুলেটর ব্যবহার করুন। আমাদের ক্যালকুলেটর দিয়ে সহজেই ভরি, আনা, রতি ও গ্রামে সোনার দাম হিসাব করতে পারবেন অত্যন্ত সহজেই।</p>
+      <p class="auth">বাংলাদেশ জুয়েলার্স অ্যাসোসিয়েশন (বাজুস) কর্তৃক নির্ধারিত মূল্য</p>
+      <div class="stamp">
+        <span>আজ: <b id="today">—</b></span>
+        <span class="clock" role="timer" aria-label="বর্তমান সময়"><span id="hms">--:--:--</span><i class="rdot" aria-hidden="true"></i><span id="ap"></span></span>
+        <span>বাজুসের সর্বশেষ পরিবর্তন: <b id="changed">{changedStr}</b></span>
+        {DATA.sample && <span class="sampletag">(নমুনা দাম: বট এখনো আসল ডাটা পাঠায়নি)</span>}
+      </div>
+      </div>
+      <aside class="hchart" aria-label="দামের ইতিহাস">
+        <h2 class="ch-title" id="ch-title">Gold Price History in Bangladesh</h2>
+        <div class="ch-sub">22 Carat · <span id="ch-read"></span></div>
+        <div class="ch-plot"><svg id="chart" height="230" role="img" aria-label="দামের ইতিহাসের চার্ট"></svg></div>
+        <div class="cb-row" id="cb-range"><button type="button" data-r="all" aria-pressed="false">All Time</button><button type="button" data-r="1y" aria-pressed="false">1 Year</button><button type="button" data-r="1m" aria-pressed="true">1 Month</button></div>
+        <div class="cb-row" id="cb-unit"><button type="button" data-c="gram" aria-pressed="false">Per Gram</button><button type="button" data-c="vori" aria-pressed="true">Per Bhori</button></div>
+        <p class="ch-src">Data Source: BAJUS{DATA.sample && ' · নমুনা তথ্য'}</p>
+      </aside>
+    </div>
+  </div>
+</header>
+
+<style is:global>
+.pbox{margin-top:-22px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 28px rgba(15,61,46,.12);overflow:hidden}
+.phead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--bg)}
+.phead .mbtn:first-child{justify-self:start}.phead .mbtn:last-child{justify-self:end}
+.mbtn{font:600 14px var(--f-body);padding:8px 18px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.mbtn[aria-pressed="true"][data-m="gold"]{background:var(--gold);border-color:var(--gold);color:#1b1405}
+.mbtn[aria-pressed="true"][data-m="silver"]{background:#aab4bb;border-color:#aab4bb;color:#10171a}
+.silver .prow.hl{background:color-mix(in srgb,var(--mute) 14%,var(--card))}
+@media (max-width:600px){.phead{grid-template-columns:1fr 1fr}.phead .seg{grid-column:1/-1;order:3;justify-self:center}}
+.prow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line)}
+.prow:last-child{border-bottom:0}.prow.hl{background:var(--goldsoft)}
+.prow .kn{font:600 18px var(--f-body)}
+.prow .pv{font:700 clamp(23px,4.6vw,31px)/1.2 var(--f-body);font-variant-numeric:tabular-nums;text-align:right}
+.prow .pv small{display:block;font:500 12px var(--f-body);color:var(--mute)}
+.pv.flip{animation:flip .28s ease}
+@keyframes flip{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.rc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 6px 20px rgba(15,61,46,.08)}
+.rc.main{border-color:var(--gold);background:linear-gradient(180deg,var(--goldsoft),var(--card) 70%)}
+.rc h3{font:600 15px var(--f-body);display:flex;justify-content:space-between;align-items:center;color:var(--mute)}
+.rc h3 em{font-style:normal;font-size:12px;background:var(--green);color:#fff;border-radius:99px;padding:1px 9px}
+.big{font:700 28px/1.2 var(--f-display);margin:8px 0 2px;color:var(--ink);font-variant-numeric:tabular-nums}
+.big small{font:500 13px var(--f-body);color:var(--mute);margin-left:4px}
+.rc dl{margin:10px 0 0;border-top:1px dashed var(--line);padding-top:8px;display:grid;gap:4px}
+.rc dl div{display:flex;justify-content:space-between;font-size:14px;font-variant-numeric:tabular-nums}
+.rc dt{color:var(--mute)}.rc dd{margin:0;font-weight:600}
+.note{margin:12px 0 0;font-size:13px;color:var(--mute);text-align:center}
+@media (max-width:520px){.prow{padding:16px}.prow .kn{font-size:16px}}
+.ad{margin:22px 0;border:1px dashed var(--line);border-radius:12px;min-height:90px;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:13px;background:repeating-linear-gradient(135deg,transparent 0 10px,rgba(120,140,130,.06) 10px 20px)}
+</style>
+<main class="wrap">
+  <section class="pbox" id="pbox" aria-label="সোনা ও রূপার দাম">
+    <div class="phead">
+      <button type="button" class="mbtn" data-m="gold" aria-pressed="true">গোল্ড</button>
+      <div class="seg" role="group" aria-label="দামের একক" id="ptabs">
+        <button type="button" data-u="vori" aria-pressed="true">ভরি</button>
+        <button type="button" data-u="ana" aria-pressed="false">আনা</button>
+        <button type="button" data-u="roti" aria-pressed="false">রতি</button>
+        <button type="button" data-u="gram" aria-pressed="false">গ্রাম</button>
+      </div>
+      <button type="button" class="mbtn" data-m="silver" aria-pressed="false">সিলভার</button>
+    </div>
+    <div id="prows" aria-live="polite">{rows.map((r,i)=>(<div class={i===0?"prow hl":"prow"}><span class="kn">{r.n}</span><span class="pv">{r.v}<small>প্রতি ভরি</small></span></div>))}</div>
+  </section>
+  <p class="note">এই দামগুলো ভ্যাট ও মজুরি ছাড়া। বাজুস কর্তৃক নির্ধারিত।</p>
+  <div class="ad">বিজ্ঞাপনের জায়গা (৭২৮×৯০ / রেসপন্সিভ)</div>
+
+<style is:global>
+.sec{margin:34px 0}
+.sec>h2{font:700 24px/1.3 var(--f-display);margin-bottom:4px}
+.sec>p.sub{margin:0 0 16px;color:var(--mute)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{font:600 14px var(--f-body);border:0;background:none;color:var(--mute);padding:7px 16px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--green);color:#fff}
+.lbl{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:16px 0 6px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.grid1{display:grid;grid-template-columns:1fr}
+.f{display:flex;flex-direction:column;gap:4px}
+.f span{font-size:13px;color:var(--mute)}
+input[type=text]{width:100%;font:600 18px var(--f-body);padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=text]:focus{outline:3px solid var(--gold);outline-offset:0;border-color:var(--gold)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{font:600 14px var(--f-body);padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#1b1405}
+.result{margin-top:20px;border-radius:14px;background:var(--hero);color:var(--heroink);padding:18px 20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 20px}
+.result .v{font:700 clamp(29px,6vw,41px)/1.15 var(--f-body);color:var(--herogold);font-variant-numeric:tabular-nums}
+.result .s{font-size:13px;color:rgba(243,239,227,.8)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.two h3{font:600 17px var(--f-body);margin-bottom:6px}
+.out{margin-top:14px;min-height:56px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-weight:600;font-variant-numeric:tabular-nums}
+.out small{display:block;font-weight:400;color:var(--mute)}
+.refs{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--mute)}
+@media (max-width:760px){.two{grid-template-columns:1fr}.grid4{grid-template-columns:repeat(2,1fr)}}
+</style>
+  <section class="sec" id="calc">
+    <h2 id="calc-h" style="text-align:center">Gold Price Calculator</h2>
+    <p class="sub" style="text-align:center;font-size:13px">বর্তমান মূল্য অনুযায়ী হিসেব করতে নিচে ওজন লিখুন</p>
+    <div class="panel">
+      <div style="display:flex;justify-content:center">
+        <div class="seg" role="group" aria-label="একক">
+          <button type="button" id="m-vori" aria-pressed="true">ভরি</button>
+          <button type="button" id="m-gram" aria-pressed="false">গ্রাম</button>
+        </div>
+      </div>
+      <span class="lbl">ওজন লিখুন</span>
+      <div class="grid4" id="in-vori">
+        <label class="f"><span>ভরি</span><input type="text" id="c-vori" inputmode="decimal" value="1"></label>
+        <label class="f"><span>আনা</span><input type="text" id="c-ana" inputmode="decimal" value="0"></label>
+        <label class="f"><span>রতি</span><input type="text" id="c-roti" inputmode="decimal" value="0"></label>
+        <label class="f"><span>পয়েন্ট</span><input type="text" id="c-pt" inputmode="decimal" value="0"></label>
+      </div>
+      <div class="grid1" id="in-gram" hidden>
+        <label class="f"><span>গ্রাম</span><input type="text" id="c-gram" inputmode="decimal" value="11.664"></label>
+      </div>
+      <span class="lbl">ক্যারেট নির্বাচন করুন</span>
+      <div class="chips" id="karats"></div>
+      <div class="result" aria-live="polite">
+        <div><div class="s" id="pl">সোনার মূল্য</div><div class="v" id="price">০ টাকা</div></div>
+        <div class="s" id="basis"></div>
+      </div>
+      <p class="note" style="text-align:left">এই দাম ভ্যাট ও মজুরি ছাড়া।</p>
+    </div>
+  </section>
+
+  <div class="ad">বিজ্ঞাপনের জায়গা</div>
+
+  <section class="sec" id="conv">
+    <h2 id="conv-h" style="text-align:center">Gold Weight Converter</h2>
+    <p class="sub" style="text-align:center">গয়না কেনা-বেচার আগে জেনে নিন সঠিক ওজন। গ্রাম ও ভরির হিসাব এখন আরও সহজ।</p>
+    <div class="panel two">
+      <div>
+        <h3>গ্রাম থেকে ভরি, আনা, রতি, পয়েন্ট</h3>
+        <label class="f"><span>গ্রাম</span><input type="text" id="v-gram" inputmode="decimal" value="20"></label>
+        <div class="out" id="o-gram"></div>
+      </div>
+      <div>
+        <h3>ভরি, আনা, রতি, পয়েন্ট থেকে গ্রাম</h3>
+        <div class="grid4" style="grid-template-columns:repeat(2,1fr)">
+          <label class="f"><span>ভরি</span><input type="text" id="v-vori" inputmode="decimal" value="1"></label>
+          <label class="f"><span>আনা</span><input type="text" id="v-ana" inputmode="decimal" value="8"></label>
+          <label class="f"><span>রতি</span><input type="text" id="v-roti" inputmode="decimal" value="0"></label>
+          <label class="f"><span>পয়েন্ট</span><input type="text" id="v-pt" inputmode="decimal" value="0"></label>
+        </div>
+        <div class="out" id="o-vori"></div>
+      </div>
+    </div>
+    <ul class="refs"><li>১ ভরি = ১৬ আনা</li><li>১ আনা = ৬ রতি</li><li>১ রতি = ১০ পয়েন্ট</li><li>১ ভরি = ১১.৬৬৪ গ্রাম</li></ul>
+  </section>
+
+<style is:global>
+.sil{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.sil .rc{box-shadow:none;padding:14px}
+.sil .big{font-size:22px}
+@media (max-width:900px){.sil{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.sil{grid-template-columns:1fr}}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 16px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:600;padding:14px 0;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:9px;height:9px;margin-right:4px;border-right:2.5px solid var(--gold);border-top:2.5px solid var(--gold);transform:rotate(45deg);transition:transform .2s}
+details[open] summary::after{transform:rotate(135deg)}
+details p{margin:0 0 14px;color:var(--mute)}
+footer{margin-top:40px;padding:26px 0;border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:16px;max-width:min(94vw,460px)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog img{width:100%;height:auto;border-radius:10px;display:block}
+.dbar{display:flex;gap:10px;justify-content:space-between;margin-top:12px;align-items:center;font-size:13px;color:var(--mute)}
+.dbar button,.dbar a{font:600 14px var(--f-body);padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none}
+.prev{margin:26px 0;border:1px solid var(--gold);background:var(--goldsoft);border-radius:12px;padding:12px 16px;font-size:14px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.prev input{width:140px;font-size:15px;padding:6px 10px}
+</style>
+  <div class="ad">বিজ্ঞাপনের জায়গা</div>
+
+  <section class="sec" id="faq">
+    <h2 style="text-align:center">সোনা কেনার আগে যা জানা দরকার</h2>
+    <p class="sub" style="text-align:center">সঠিক সিদ্ধান্তের জন্য ভরি, ক্যারেট, মজুরি ও দামের হিসাব এক জায়গায়।</p>
+    <details open><summary>১. ১ ভরি সোনা বা রুপা কত গ্রাম, আনা, রতি ও পয়েন্ট?</summary><p>১ ভরি = ১১.৬৬৪ গ্রাম। প্রচলিত হিসাবে ১ ভরি = ১৬ আনা, ১ আনা = ৬ রতি এবং ১ রতি = ১০ পয়েন্ট। অর্থাৎ ১ ভরিতে মোট ৯৬০ পয়েন্ট।</p></details>
+    <details><summary>২. ক্যারেট বলতে কী বোঝায়?</summary><p>ক্যারেট হলো সোনার বিশুদ্ধতার পরিমাপ। ২৪ ক্যারেট সোনাকে প্রায় খাঁটি ধরা হয়। ২২ ক্যারেটে প্রায় ৯১.৬% খাঁটি সোনা থাকে, ২১ ক্যারেটে ৮৭.৫% এবং ১৮ ক্যারেটে ৭৫%। গহনা মজবুত করার জন্য বাকি অংশে অন্য ধাতু মেশানো হয়।</p></details>
+    <details><summary>৩. গহনা কেনার সময় কি সোনার দামের বাইরে অতিরিক্ত খরচ আছে?</summary><p>হ্যাঁ। গহনার দামের মধ্যে সাধারণত সোনার মূল্যের পাশাপাশি মজুরি (মেকিং চার্জ), ক্ষয়ক্ষতি (ওয়েস্টেজ) এবং প্রযোজ্য ভ্যাট যুক্ত থাকে। এসব খরচের হার ডিজাইন ও দোকানভেদে আলাদা হতে পারে, তাই কেনার আগে বিস্তারিত হিসাব জিজ্ঞেস করে নিন।</p></details>
+    <details><summary>৪. সোনার দাম কীভাবে নির্ধারিত হয়?</summary><p>বাংলাদেশ জুয়েলার্স সমিতি (বাজুস) আন্তর্জাতিক বাজারের সঙ্গে সামঞ্জস্য রেখে দেশের সোনার দাম ঘোষণা করে। আমাদের সাইটে সেই সর্বশেষ ঘোষিত দামই দেখানো হয়।</p></details>
+    <details><summary>৫. সোনার দাম কত ঘন ঘন পরিবর্তন হয়?</summary><p>আন্তর্জাতিক বাজারের ওঠানামা অনুযায়ী বাজুস প্রয়োজনে দাম হালনাগাদ করে। তাই একই মাসে একাধিকবার দাম বদলাতে পারে। আমরা সর্বশেষ ঘোষিত দামই সাইটে দেখাই, তবে কেনা-বেচার আগে চলতি দামটি যাচাই করে নেওয়া ভালো।</p></details>
+    <details><summary>৬. ভরির দাম থেকে প্রতি গ্রামের দাম কীভাবে বের করব?</summary><p>ভরির দামকে ১১.৬৬৪ দিয়ে ভাগ করলেই প্রতি গ্রামের দাম পাওয়া যায়। উল্টো দিকে, প্রতি গ্রামের দামকে ১১.৬৬৪ দিয়ে গুণ করলে ভরির দাম আসে। আমাদের ক্যালকুলেটর এই হিসাব স্বয়ংক্রিয়ভাবে করে দেয়।</p></details>
+    <details><summary>৭. গহনার মোট দাম কীভাবে হিসাব করা হয়?</summary><p>মোটামুটি হিসাবটি এ রকম: (গহনার ওজন × ভরি প্রতি দাম) + মজুরি + ক্ষয়ক্ষতি + ভ্যাট। প্রতিটি অংশের হার দোকানভেদে ভিন্ন হতে পারে, তাই ক্রয়ের আগে প্রতিটি খরচ আলাদাভাবে জেনে নেওয়া উচিত।</p></details>
+    <details><summary>৮. সোনা কেনার সময় কী কী বিষয় যাচাই করা উচিত?</summary><p>ক্যারেট বা বিশুদ্ধতার প্রমাণ (হলমার্ক), গহনার সঠিক ওজন এবং মজুরি-ক্ষয়ক্ষতির আলাদা হিসাব যাচাই করুন। অবশ্যই ক্যাশ মেমো বা ইনভয়েস সংগ্রহ করুন এবং বিক্রয়ের পর ফেরত বা বিনিময় (বায়ব্যাক) নীতি লিখিতভাবে জেনে নিন।</p></details>
+    <details><summary>৯. পুরোনো সোনা বিক্রি করলে কত দাম পাওয়া যাবে?</summary><p>বিক্রির সময় সাধারণত সেদিনের বাজারদরের ভিত্তিতে সোনার মূল্য নির্ধারণ করা হয়। তবে গহনার ক্ষেত্রে সাধারণত মজুরি ফেরত পাওয়া যায় না এবং ক্ষয়ক্ষতি বাবদ কিছু অংশ কেটে নেওয়া হতে পারে। তাই বিক্রির আগে একাধিক দোকান থেকে দর যাচাই করা ভালো।</p></details>
+    <details><summary>১০. ক্যালকুলেটরের ফলাফল কি দোকানের হিসাবের সঙ্গে হুবহু মিলবে?</summary><p>আমাদের ক্যালকুলেটর ওজন ও ঘোষিত দামের ভিত্তিতে সোনা বা রুপার মূল্য নির্ধারণ করে। মজুরি, ক্ষয়ক্ষতি ও ভ্যাট এতে যুক্ত থাকে না, তাই দোকানের চূড়ান্ত বিলের সঙ্গে কিছুটা পার্থক্য থাকতে পারে। এটি একটি প্রাথমিক ধারণা পাওয়ার সহায়ক টুল।</p></details>
+  </section>
+
+  <footer>
+    <div>© ২০২৬ সোনার দাম। সূত্র: বাংলাদেশ জুয়েলার্স অ্যাসোসিয়েশন (বাজুস), bajus.org। এটি বিনিয়োগ বা ক্রয়ের পরামর্শ নয়।</div>
+  </footer>
+</main>
+
+<dialog id="dlg">
+  <img id="shot" alt="আজকের সোনার দামের ছবি">
+  <div class="dbar"><span>ছবিটি চেপে ধরে সেভ করুন</span><span><a id="dl" download="sonar-dam.png">ডাউনলোড</a> <button type="button" id="close">বন্ধ</button></span></div>
+</dialog>
+
+
+<script type="application/json" id="data" set:html={JSON.stringify(DATA)} />
+<script is:inline>
+
+const G=11.664;
+const K=[{id:'k22',n:'২২ ক্যারেট',main:1},{id:'k21',n:'২১ ক্যারেট'},{id:'k18',n:'১৮ ক্যারেট'},{id:'sn',n:'সনাতন'}];
+const DATA=JSON.parse(document.getElementById('data').textContent);
+const mkRate=g=>g?{k22:g.k22*G,k21:g.k21*G,k18:g.k18*G,sn:g.sn*G}:null; /* taka per vori from taka per gram */
+let rate=mkRate(DATA.gold), SRATE=mkRate(DATA.silver), karat='k22', mode='vori', metal='gold';
+const $=i=>document.getElementById(i);
+const nf0=new Intl.NumberFormat('bn-BD',{maximumFractionDigits:0});
+const nf2=new Intl.NumberFormat('bn-BD',{minimumFractionDigits:2,maximumFractionDigits:2});
+const nfv=new Intl.NumberFormat('bn-BD',{maximumFractionDigits:2});
+const bn2en=s=>String(s).replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/,/g,'').replace(/[^0-9.]/g,'');
+const num=id=>{const v=parseFloat(bn2en($(id).value));return isFinite(v)&&v>0?v:0};
+const tk=n=>'৳ '+nf0.format(n);
+const fmtP=n=>metal==='gold'?tk(n):'৳ '+nf2.format(n);
+const getRate=id=>metal==='gold'?rate[id]:SRATE[id];
+
+const UNITS={vori:{n:'ভরি',d:1},ana:{n:'আনা',d:16},roti:{n:'রতি',d:96},gram:{n:'গ্রাম',d:G}};
+let unit='vori';
+function renderRates(flip){
+  const u=UNITS[unit];
+  $('prows').innerHTML=K.map((k,i)=>`<div class="prow${i===0?' hl':''}"><span class="kn">${k.n}</span><span class="pv${flip?' flip':''}">${fmtP(getRate(k.id)/u.d)}<small>প্রতি ${u.n}</small></span></div>`).join('');
+}
+$('ptabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;unit=b.dataset.u;[...$('ptabs').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderRates(true)};
+function setMetal(m){
+  metal=m;const s=m==='silver';
+  document.querySelectorAll('.mbtn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  $('pbox').classList.toggle('silver',s);
+  $('calc-h').textContent=s?'Silver Price Calculator':'Gold Price Calculator';
+  $('pl').textContent=s?'রূপার মূল্য':'সোনার মূল্য';
+  $('conv-h').textContent=s?'Silver Weight Converter':'Gold Weight Converter';
+  $('ch-title').textContent=s?'Silver Price History in Bangladesh':'Gold Price History in Bangladesh';
+  renderRates(true);calc();drawChart();
+}
+function renderKarats(){
+  $('karats').innerHTML=K.map(k=>`<button type="button" data-k="${k.id}" aria-pressed="${k.id===karat}">${k.n}</button>`).join('');
+}
+function calc(){
+  const r=getRate(karat); let vori;
+  if(mode==='vori') vori=num('c-vori')+num('c-ana')/16+num('c-roti')/96+num('c-pt')/960;
+  else vori=num('c-gram')/G;
+  const tot=vori*r;
+  $('price').textContent=(metal==='gold'?nf0.format(Math.round(tot)):nf2.format(tot))+' টাকা';
+  $('basis').textContent=K.find(k=>k.id===karat).n+(metal==='gold'?'':' রূপা')+' · ভরি-দাম '+fmtP(r)+' হিসাবে';
+}
+function split(totalPt){
+  let p=Math.round(totalPt*100)/100;
+  const v=Math.floor(p/960+1e-9); p-=v*960;
+  const a=Math.floor(p/60+1e-9); p-=a*60;
+  const ro=Math.floor(p/10+1e-9); p-=ro*10;
+  return [v,a,ro,Math.round(p*100)/100];
+}
+function conv(){
+  const g=num('v-gram'), [v,a,ro,p]=split(g/G*960);
+  $('o-gram').innerHTML=`${nf0.format(v)} ভরি ${nf0.format(a)} আনা ${nf0.format(ro)} রতি ${nfv.format(p)} পয়েন্ট<small>${nfv.format(g)} গ্রাম</small>`;
+  const gr=(num('v-vori')+num('v-ana')/16+num('v-roti')/96+num('v-pt')/960)*G;
+  $('o-vori').innerHTML=`${nf2.format(gr)} গ্রাম<small>${nf2.format(gr/G)} ভরি</small>`;
+}
+/* all dates and the clock follow Bangladesh time, whatever the visitor's own time zone */
+const TZ='Asia/Dhaka';
+let LAST_CHANGE=new Date(DATA.changedAt);
+const parts=(loc,d,o)=>Object.fromEntries(new Intl.DateTimeFormat(loc,{timeZone:TZ,...o}).formatToParts(d).map(p=>[p.type,p.value]));
+function tick(){
+  const d=new Date(), p=parts('bn-BD',d,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('today').textContent=`${p.weekday}, ${p.day} ${p.month}, ${p.year}`;
+  const t=parts('en-US',d,{hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true});
+  $('hms').textContent=`${t.hour}:${t.minute}:${t.second}`;
+  $('ap').textContent=t.dayPeriod;
+}
+function changedText(){
+  const L=LAST_CHANGE, dm=parts('bn-BD',L,{day:'numeric',month:'long',year:'numeric'}), h=parts('bn-BD',L,{hour:'numeric',minute:'2-digit',hour12:true}), ap=parts('en-US',L,{hour:'numeric',hour12:true}).dayPeriod;
+  $('changed').textContent=`${dm.day} ${dm.month} ${dm.year}, ${h.hour}:${h.minute} ${ap}`;
+}
+function setMode(m){mode=m;$('m-vori').setAttribute('aria-pressed',m==='vori');$('m-gram').setAttribute('aria-pressed',m==='gram');$('in-vori').hidden=m!=='vori';$('in-gram').hidden=m!=='gram';calc()}
+$('m-vori').onclick=()=>setMode('vori');$('m-gram').onclick=()=>setMode('gram');
+$('karats').onclick=e=>{const b=e.target.closest('button');if(!b)return;karat=b.dataset.k;renderKarats();calc()};
+['c-vori','c-ana','c-roti','c-pt','c-gram'].forEach(i=>$(i).addEventListener('input',calc));
+['v-gram','v-vori','v-ana','v-roti','v-pt'].forEach(i=>$(i).addEventListener('input',conv));
+
+/* share image: the icon button draws a picture and shows it in a dialog (save or download from there) */
+function shareImage(){
+  const c=document.createElement('canvas');c.width=1080;c.height=1080;const x=c.getContext('2d');
+  x.fillStyle='#0f3d2e';x.fillRect(0,0,1080,1080);
+  x.fillStyle='#e6bf62';x.fillRect(60,60,8,120);
+  x.fillStyle='#f3efe3';x.font='700 64px "Hind Siliguri",sans-serif';x.fillText(metal==='gold'?'আজকের সোনার দাম':'আজকের রূপার দাম',90,120);
+  x.font='400 34px "Hind Siliguri",sans-serif';x.fillStyle='rgba(243,239,227,.8)';x.fillText($('today').textContent+' · বাজুস',90,172);
+  K.forEach((k,i)=>{const y=260+i*190;
+    x.fillStyle='rgba(255,255,255,.07)';x.beginPath();x.roundRect(60,y,960,160,24);x.fill();
+    x.fillStyle='#f3efe3';x.font='600 40px "Hind Siliguri",sans-serif';x.fillText(k.n,100,y+64);
+    x.fillStyle='#e6bf62';x.font='700 56px "Hind Siliguri",sans-serif';x.textAlign='right';x.fillText(fmtP(getRate(k.id)),980,y+72);
+    x.textAlign='left';x.fillStyle='rgba(243,239,227,.75)';x.font='400 30px "Hind Siliguri",sans-serif';
+    x.fillText('প্রতি ভরি · গ্রাম '+fmtP(getRate(k.id)/G),100,y+122);});
+  x.fillStyle='rgba(243,239,227,.7)';x.font='400 28px "Hind Siliguri",sans-serif';x.fillText('ভ্যাট ও মজুরি ছাড়া · '+location.hostname,60,1030);
+  const u=c.toDataURL('image/png');$('shot').src=u;$('dl').href=u;
+  try{$('dlg').showModal()}catch(e){$('dlg').setAttribute('open','')}
+}
+$('close').onclick=()=>$('dlg').close();
+
+
+/* price history chart: one point per price change saved by the bot, drawn as steps */
+const HIST=(DATA.history||[]).map(r=>[Date.parse(r[0]),...r.slice(1)]);
+const DAY=864e5, MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+let crange='1m', cunit='vori', CH=null;
+const dhaka=t=>new Date(t+6*36e5);
+const dlabel=(t,span)=>{const d=dhaka(t);return span<=100*DAY?MON[d.getUTCMonth()]+' '+d.getUTCDate():span<=800*DAY?MON[d.getUTCMonth()]+' '+String(d.getUTCFullYear()).slice(2):String(d.getUTCFullYear())};
+const kfmt=v=>v>=1000?(v/1000).toFixed(1)+'K':String(Math.round(v));
+function series(){
+  const col=metal==='gold'?1:5, mult=cunit==='gram'?1:G, rows=HIST.filter(r=>r[col]!=null);
+  if(rows.length<2)return null;
+  const now=Date.now(), from=crange==='all'?rows[0][0]:now-({'1m':30,'1y':365}[crange])*DAY, pts=[];
+  let before=null;
+  for(const r of rows){if(r[0]<=from)before=r;else pts.push({t:r[0],v:r[col]*mult})}
+  if(before)pts.unshift({t:from,v:before[col]*mult});
+  pts.push({t:now,v:pts[pts.length-1].v});
+  return pts;
+}
+function readout(i){
+  const p=CH.pts[i], last=i>=CH.pts.length-2, d=dhaka(p.t);
+  $('ch-read').textContent=`${last?'Latest':MON[d.getUTCMonth()]+' '+d.getUTCDate()+', '+d.getUTCFullYear()} · ${fmtP(p.v)} / ${cunit==='gram'?'gram':'bhori'}`;
+}
+function drawChart(){
+  const el=$('chart'); if(!el)return;
+  const W=Math.max(260,Math.round(el.parentElement.clientWidth)),H=230,L=46,R=12,T=10,B=26,base=H-B;
+  el.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const pts=series();
+  if(!pts){CH=null;el.innerHTML=`<text class="ch-ax" x="${W/2}" y="${H/2}" text-anchor="middle">দামের ইতিহাস জমা হচ্ছে</text>`;$('ch-read').textContent='কয়েকবার দাম বদলালে চার্ট দেখা যাবে';return}
+  const vs=pts.map(p=>p.v);let lo=Math.min(...vs),hi=Math.max(...vs);const pad=(hi-lo)*.14||hi*.02;lo-=pad;hi+=pad;
+  const t0=pts[0].t,t1=pts[pts.length-1].t,span=t1-t0||1;
+  const X=t=>L+(W-L-R)*(t-t0)/span,Y=v=>T+(base-T)*(1-(v-lo)/(hi-lo));
+  let line=`M${X(pts[0].t)},${Y(pts[0].v)}`;
+  for(let i=1;i<pts.length;i++)line+=`H${X(pts[i].t)}V${Y(pts[i].v)}`;
+  const lx=X(t1),ly=Y(pts[pts.length-1].v);
+  let g='',xt='';
+  for(let k=0;k<5;k++){const v=lo+(hi-lo)*k/4,y=Y(v);g+=`<line class="ch-grid" x1="${L}" x2="${W-R}" y1="${y}" y2="${y}"/><text class="ch-ax" x="${L-8}" y="${y+4}" text-anchor="end">${kfmt(v)}</text>`}
+  for(let k=0;k<5;k++){const t=t0+span*k/4;xt+=`<text class="ch-ax" x="${X(t)}" y="${H-6}" text-anchor="${k===0?'start':k===4?'end':'middle'}">${dlabel(t,span)}</text>`}
+  el.innerHTML=`<defs><linearGradient id="chg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--gold);stop-opacity:.55"/><stop offset="1" style="stop-color:var(--gold);stop-opacity:.03"/></linearGradient></defs>${g}<path d="${line}V${base}H${X(t0)}Z" fill="url(#chg)"/><path class="ch-line" d="${line}"/>${xt}<line id="hv-l" class="ch-hv" y1="${T}" y2="${base}" style="display:none"/><circle id="hv-d" class="ch-dot" r="5" style="display:none"/><circle class="ch-dot" cx="${lx}" cy="${ly}" r="5"/>`;
+  CH={pts,L,R,W,t0,span,X,Y};readout(pts.length-1);
+}
+$('chart').addEventListener('pointermove',e=>{
+  if(!CH)return;const r=e.currentTarget.getBoundingClientRect();
+  const x=Math.max(CH.L,Math.min(CH.W-CH.R,e.clientX-r.left)),t=CH.t0+(x-CH.L)/(CH.W-CH.L-CH.R)*CH.span;
+  let i=0;for(let k=0;k<CH.pts.length;k++)if(CH.pts[k].t<=t)i=k;
+  const l=$('hv-l'),d=$('hv-d');
+  l.setAttribute('x1',x);l.setAttribute('x2',x);l.style.display='';d.setAttribute('cx',x);d.setAttribute('cy',CH.Y(CH.pts[i].v));d.style.display='';readout(i);
+});
+$('chart').addEventListener('pointerleave',()=>{if(!CH)return;$('hv-l').style.display='none';$('hv-d').style.display='none';readout(CH.pts.length-1)});
+$('cb-range').onclick=e=>{const b=e.target.closest('button');if(!b)return;crange=b.dataset.r;[...$('cb-range').children].forEach(x=>x.setAttribute('aria-pressed',x===b));drawChart()};
+$('cb-unit').onclick=e=>{const b=e.target.closest('button');if(!b)return;cunit=b.dataset.c;[...$('cb-unit').children].forEach(x=>x.setAttribute('aria-pressed',x===b));drawChart()};
+if(window.ResizeObserver)new ResizeObserver(()=>drawChart()).observe($('chart').parentElement);
+
+/* optional: fetch the newest price straight from the bot (only when PUBLIC_LIVE_REFRESH=true at build) */
+async function refreshLive(){
+  if(!DATA.liveApi)return;
+  try{
+    const r=await fetch(DATA.liveApi+'/rates.json',{cache:'no-cache'});if(!r.ok)return;
+    const j=await r.json();if(!j.changedAt||Date.parse(j.changedAt)<=Date.parse(DATA.changedAt))return;
+    const g=j.gold,s=j.silver||{};
+    DATA.changedAt=j.changedAt;rate=mkRate(g);if(j.silver)SRATE=mkRate(j.silver);LAST_CHANGE=new Date(j.changedAt);
+    HIST.push([Date.parse(j.changedAt),g.k22,g.k21,g.k18,g.sn,s.k22??null,s.k21??null,s.k18??null,s.sn??null]);
+    renderRates();calc();changedText();drawChart();
+  }catch(e){}
+}
+
+document.querySelectorAll('.mbtn').forEach(b=>b.onclick=()=>setMetal(b.dataset.m));
+if(!SRATE){const sb=document.querySelector('.mbtn[data-m="silver"]');if(sb)sb.hidden=true}
+renderRates();renderKarats();tick();changedText();setInterval(tick,1000);calc();conv();drawChart();refreshLive();
+
+</script>
+</body>
+</html>
